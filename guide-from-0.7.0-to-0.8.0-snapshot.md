@@ -17,6 +17,7 @@ jdbc安装到本地maven仓库命令：
 如果使用之前的IoTDB可以升级，而且不需要重新导数据
 jdbc升级方法：
 > mvn clean install -pl jdbc -am -Dmaven.test.skip=true
+
 iotdb升级方法：
 先关掉iotdb，然后执行
 > mvn clean package -pl iotdb -am -Dmaven.test.skip=true
