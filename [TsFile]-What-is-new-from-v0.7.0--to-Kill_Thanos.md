@@ -1,10 +1,10 @@
-In version v0.7.0, TsFile use Thrift to help serializing metadata. Tsfile's format is as following:
+In version v0.7.0, TsFile uses Thrift to help serializing metadata. Tsfile's format is as following:
 
 ![Old TsFile Format](https://user-images.githubusercontent.com/1021782/50697306-d3634c00-107c-11e9-99e7-bc4a4e7fcf1f.png)
 
 In a TsFile, a ChunkGroup only stores data that belongs to one device. And a Chunk only stores data that belongs to one measurement. 
 
-Level 1 and Level 2 index (called as metadata in the source code) forms a Thrift Object, called as TsFileMetadata. PageHeader is another Thrift Object.
+Level 1 and Level 2 index (called as metadata in the source code) form a Thrift Object, called as TsFileMetadata. PageHeader is another Thrift Object.
 
 Level 1 index in TsFileMetadata records the positions of each ChunkGroup, and the corresponding positions in Level 2 index. Level 2 index records the positions of each Chunk.
 
@@ -14,13 +14,13 @@ In many cases, TsFileMetadata can be very large. Suppose that device 1 and devic
 
 In this way, there may be many chunk groups (8 groups in the figure), and therefore the TsFileMetadata records 8 positions for the 8 ChunkGroups.  
 
-We need to remain TsFileMetadata in memory all the time for serving query.  To reduce the memory cost, only loading Level 1 index into memory is optimal (e.g., Apache Cassandra has the similar behavior). Unfortunately, we have to load Level 1 and Level 2 in one breath because they belong to one TsFileMetadata.
+We need to remain the TsFileMetadata in memory all the time for serving queries.  To reduce the memory cost, only loading Level 1 index into memory is optimal (e.g., Apache Cassandra has the similar behavior). Unfortunately, we have to load Level 1 and Level 2 in one breath because they belong to one TsFileMetadata.
 
-Therefore, the first problem is that too many memory are used in this way. We can fix the problem by split TsFileMetadta into two objects.
+Therefore, the first problem is that too much memory is used in this way. (We can fix the problem by split TsFileMetadta into two objects.)
 
-Secondly,  because Page Header is serialized in Thrift, while others parts are not, it is hard to know the file format in bytes clearly if we use Thrift. It may be harmful if we want to fix a broken file manually in product environment (for saving data).
+Secondly,  because Page Header is serialized by Thrift, while others parts are not, it is hard to know the file format in bytes clearly. It may be harmful if we want to fix a broken file manually in product environment (for saving data).
 
-Thirdly, only Page has header structure and stores summary information in the header, all other summary information of ChunkGroups and Chunks is stored in TsFileMetadata, which is asymmetric. 
+Thirdly, only Page has a header structure, and the structure stores summary information in the header, all other summary information of ChunkGroups and Chunks is stored in TsFileMetadata, which is asymmetric. 
 
 Fourth, in a TsFileMedata, there are two kinds of information: (1) data definition, e.g., the data type, the encoding method, the compression method, the measurement name, and the device name; (2) summary information, e.g., the min timestamp, the max timestamp, the min data point and the max data point value. Splitting them helps source code more clear.
 
@@ -30,7 +30,7 @@ Fifth, in v0.7.0, there are codes for converting a Thrift object to a JavaBean o
 
 Considering all of them, a new tsfile format is introduced:
 (1) Ability to restore a broken file. TsFileMetadata is only used for indexing data. All the data definitions are along with data.
-(2) Better code organization. All the data structures have header or footer. Besides, there are many other code refactoring, which makes the project structure more clear.
+(2) Better code organization. All the data structures have a header or a footer. Besides, there are many other code refactoring, which makes the project structure more clear.
 (3) Embrace Java NIO. 
 
 Now the new TsFile format looks like:
