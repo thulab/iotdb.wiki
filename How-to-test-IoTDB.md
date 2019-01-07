@@ -36,5 +36,5 @@ In current version, our integration test only supports linxu/OSX plaform. We wil
 $ mvn clean test -pl iotdb -am -Dtsfile.test.skip=true -Djdbc.test.skip=true -Dit.test.includes="**/IoTDB*Test.java"
 ```
 
-Finally, since IoTDB support jdk8 and jdk11, you are welcome to test on two versions of jdk.
+Finally, since IoTDB supports jdk8 and jdk11, you are welcome to test on two versions of jdk.
 
