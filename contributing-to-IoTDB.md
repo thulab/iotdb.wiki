@@ -2,7 +2,7 @@
 
 - [Have Questions](#have-questions)
     - [Mailing Lists](#mailing-lists)
-    - [Github isses](#github-isses)
+    - [Github issues](#github-issues)
 - [How to contribute](#how-to-contribute)
     - [Becoming a committer](#becoming-a-committer)
         - [Contributing by Helping Other Users](#contributing-by-helping-other-users)
@@ -32,7 +32,7 @@ Some quick tips when using email:
 
 PS. To subscribe our mail list, you can send an email to dev-subscribe@iotdb.incubator.apache.org and you will receive a "confirm subscribe to dev@iotdb.apache.org" email, follow the steps to confirm your subscribe.
 
-## Github isses
+## Github issues
 
 The project tracks issues and new features on [Github issues](https://github.com/thulab/iotdb/issues). You can create a new issue to report a bug, request a new feature or provide your custmon issue.
 
@@ -52,10 +52,9 @@ Contributors should subscribe to our mail list to catch up the lates progress.
 
 IoTDB's new release is visable to everyone, members of community can vote to accpect these releases on the dev@iotdb.apache.org mailing list. Users of IoTDB will be invited to try out on their workloads and provide feedback on any performance or correctness issues found in the newer release.
 
-
 ### Contributing by Reviewing Changes
 
-Changes to IoTBD source codes are made through Github pull request, anyone can review and comment on these changes. Reviewing others' pull requests can help you comprehend the how a bug is fixed or a new feature is worked. Besides, Learning directly from source codes will give you a deeper understanding of how IoTDB system works and where its bottlenecks lie. You can help by reviewing the changes and asking questions or pointing out issues – as simple as typos or small issues of style.
+Changes to IoTDB source codes are made through Github pull request, anyone can review and comment on these changes. Reviewing others' pull requests can help you comprehend how a bug is fixed or a new feature is added. Besides, Learning directly from source codes will give you a deeper understanding of how IoTDB system works and where its bottlenecks lie. You can help by reviewing the changes and asking questions or pointing out issues.
 
 ### Contributing Bug Reports
 
@@ -76,7 +75,7 @@ Note that, data correctness/data loss bugs are very serious. Make sure the corre
 #### Cloning source code
 
 ```
-git clone git@github.com:thulab/iotdb.git
+$ git clone git@github.com:thulab/iotdb.git
 ```
 Following README.md to test, run or build IoTDB.
 
@@ -120,7 +119,7 @@ Generally, IoTDB uses JIRA to track logical issues, including bugs and improveme
 3. Consider whether documentation or tests need to be added or updated as part of the change, and add them as needed.
 Run all tests with [How to test](https://github.com/thulab/iotdb/wiki/How-to-test-IoTDB) to verify that the code still compiles, passes tests.
 4. Open a pull request against the master branch of IoTDB. (Only in special cases would the PR be opened against other branches.)
-    1. The PR title should be of the form "IoTDB-xxxx" Title, where IoTDB-xxxx is the relevant JIRA number.
+    1. The PR title should be of the form "IoTDB-xxxx" Title, where xxxx is the relevant JIRA number.
     2. If the pull request is still a work in progress, and so is not ready to be merged, but needs to be pushed to Github to facilitate review, then add "WIP" after the component.
     3. Consider identifying committers or other contributors who have worked on the code being changed. Find the file(s) in Github and click “Blame” to see a line-by-line annotation of who changed the code last. You can add @username in the PR description to ping them immediately.
     4. Please state that the contribution is your original work and that you license the work to the project under the project’s open source license.
@@ -144,7 +143,8 @@ Run all tests with [How to test](https://github.com/thulab/iotdb/wiki/How-to-tes
 
 ```shell
 git remote add upstream git@github.com:thulab/iotdb.git
-git fetch upstream/master 
+git fetch upstream
+git rebase upstream/master 
 # resolve your conflicts
 # push codes to your branch
 ```
