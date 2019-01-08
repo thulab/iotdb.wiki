@@ -30,6 +30,17 @@
 
 <!-- /TOC -->
 
+---
+layout: post
+title: Maven项目pom.xml文件浅析
+description: （更新中...）.
+path: skills/_posts/2019-1-6-pom.md
+tags: [skills,maven]
+---
+
+* any list
+{:toc}
+
 > pom.xml文件（以下简称pom）可以说是maven项目的核心所在，项目的测试，打包，发布都离不开在pom中使用相关插件进行配置，下面的内容主要按照实现Maven中的某一个功能进行讲解。
 
 ## 安装 & 配置 Maven
@@ -100,7 +111,7 @@ Maven安装完成之后，下面就正式开始讲解Maven的具体功能。
 
 在开发项目的时候经常会用到外部的依赖，比如需要记录日志的地方就经常用到[logback](https://mvnrepository.com/artifact/ch.qos.logback/logback-classic)，编写一些单元测试需要用到[mockito](https://mvnrepository.com/artifact/org.mockito/mockito-all)。
 
-在没有maven的帮助下，需要去各自的官网下载对应的jar包，然后再手动加入到`classpath`中，十分的麻烦。有了maven之后，只需要曲[maven仓库](https://mvnrepository.com/)，搜索对应的依赖，然后把对应的<dependency>标签加入到pom文件里面即可，十分的方便。
+在没有maven的帮助下，需要去各自的官网下载对应的jar包，然后再手动加入到`classpath`中，十分的麻烦。有了maven之后，只需要去[maven仓库](https://mvnrepository.com/)，搜索对应的依赖，然后把对应的<dependency>标签加入到pom文件里面即可，十分的方便。
 
 ```xml
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -146,7 +157,7 @@ $ mvn clean package
 # 跳过上面的测试阶段
 $ mvn clean package -Dmaven.test.skip=true
 
-# 清理 + 编译 + 打包 + 将本项目安装到本地仓库，这样其他Maven项目就可以在pom里面用<dependency/>进行依赖
+# 清理 + 编译 + 测试 + 打包 + 将本项目安装到本地仓库，这样其他Maven项目就可以在pom里面用<dependency/>进行依赖
 $ mvn clean install
 ```
 
@@ -415,7 +426,7 @@ root
 
 这个时候就需要用到maven提供的各种插件功能。
 
-在maven中的插件分为两类，一类是Build plugins，在构建时起作用，在<build/>配置。另外一类是Reporting plugins，在site generation是起作用，在<reporting/>配置。下面没有特别说明，都是指Build plugins。
+在maven中的插件分为两类，一类是Build plugins，在defaults生命周期里面起作用，在<build/>配置。另外一类是Reporting plugins，在site生命周期里面起作用，在<reporting/>配置。下面没有特别说明，都是指Build plugins。
 
 对于一个plugin，它至少要有groupId, artifactId和version三个配置项。
 
@@ -473,6 +484,92 @@ dependency:unpack-dependencies like copy-dependencies but unpacks.
 需要注意的是，`dependencies` 和`dependencyManagemen`均是`project`下的直接子元素，但是`plugins`和`pluginManagement`却是`project`下`build`的直接子元素。
 
 ### profile
+
+profile的出现主要是为了解决跨平台兼容性的问题。比如要用thrift生成代码，但是在windows和linux/macos上面生成的命令不相同，需要分情况来写。那么首先需要判断在那个环境里面，然后再执行对应的命令。profile相当于提供了switch(your condition) case1/case2...的功能。
+
+```xml
+<profiles>
+  <profile>
+    <activation>
+      <jdk>[1.3,1.6)</jdk>
+    </activation>
+    ...
+  </profile>
+</profiles>
+```
+
+上面的例子就是检测系统jdk环境在[1.3,1.6)之间，然后出发自定义的操作。
+
+下面举一个例子，根据不同操作系统来实现当前项目文件结构，在linux，osx上用的是ls命令，Windows上用的是dir命令。
+
+```xml
+<project>
+	<profiles>
+		<profile>
+			<id>windows</id>
+			<activation>
+				<os>
+					<family>windows</family>
+				</os>
+			</activation>
+			<properties>
+				<cmd.executable>dir</cmd.executable>
+			</properties>
+		</profile>
+		<profile>
+			<id>unix</id>
+			<activation>
+				<os>
+					<family>unix</family>
+				</os>
+			</activation>
+			<properties>
+				<cmd.executable>ls</cmd.executable>
+			</properties>
+		</profile>
+		<profile>
+			<id>mac</id>
+			<activation>
+				<os>
+					<family>mac</family>
+				</os>
+			</activation>
+			<properties>
+				<cmd.executable>ls</cmd.executable>
+			</properties>
+		</profile>
+		<profile>
+			<id>show-dir</id>
+			<activation>
+				<file>
+					<exists>src/main/java</exists>
+				</file>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.codehaus.mojo</groupId>
+						<artifactId>exec-maven-plugin</artifactId>
+						<version>1.6.0</version>
+						<executions>
+							<execution>
+								<id>executable-executable</id>
+								<phase>generate-sources</phase>
+								<goals>
+									<goal>exec</goal>
+								</goals>
+								<configuration>
+									<executable>${cmd.executable}</executable>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+</project>
+```
 
 ## 进阶常用功能
 
