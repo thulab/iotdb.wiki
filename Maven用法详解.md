@@ -1,5 +1,4 @@
-
-><!-- TOC -->
+<!-- TOC -->
 
 - [安装 & 配置 Maven](#安装--配置-maven)
     - [Linux/ OSX](#linux-osx)
@@ -23,13 +22,14 @@
 - [进阶常用功能](#进阶常用功能)
     - [跳过/只跑某些测试](#跳过只跑某些测试)
     - [打大jar包](#打大jar包)
-    - [ToolChains](#toolchains)
+    - [ToolChains(待研究)](#toolchains待研究)
 - [额外功能](#额外功能)
     - [anltr3集成](#anltr3集成)
     - [thrift集成](#thrift集成)
 - [参考](#参考)
 
 <!-- /TOC -->
+
 
 > pom.xml文件（以下简称pom）可以说是maven项目的核心所在，项目的测试，打包，发布都离不开在pom中使用相关插件进行配置，下面的内容主要按照实现Maven中的某一个功能进行讲解。
 
@@ -565,9 +565,80 @@ profile的出现主要是为了解决跨平台兼容性的问题。比如要用t
 
 ### 跳过/只跑某些测试
 
+```xml
+<project>
+	<properties>
+		<test.includes>**/*ExcludeTest.java</test.includes>
+		<test.excludes>**/*IncludeTest.java</test.excludes>
+	</properties>
+  [...]
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.0.0-M3</version>
+        <configuration>
+            <!--按照英文字母顺序跑测试-->
+            <runOrder>alphabetical</runOrder>
+            <!--设置为true就不跑测试，下面的模块不生效-->
+            <skipTests>false</skipTests>
+            <excludes>
+                <exclude>${test.excludes}</exclude>
+            </excludes>
+            <includes>
+                <include>${test.includes}</include>
+            </includes>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+  [...]
+</project>
+```
+
+然后在在命令行里面输入：
+
+```
+# 只跑MyTest开头的Java文件中的测试
+$ mvn clean test -Dtest.includes=**/MyTest*.java
+
+# 以MyTest开头的Java文件中的测试都不跑
+$ mvn clean test -Dtest.exclude=**/MyTest*.java
+```
+
 ### 打大jar包
 
-### ToolChains
+有些时候，需要把自己的项目和依赖的外部项目合在一起变成一个jar包提供给别人，虽然不推荐这样做，姑且还是说下怎么做。
+
+```xml
+	<build>
+		<plugins>
+		      <plugin>
+		        <artifactId>maven-assembly-plugin</artifactId>
+		        <version>3.1.0</version>
+		        <configuration>
+		          <descriptorRefs>
+		            <descriptorRef>jar-with-dependencies</descriptorRef>
+		          </descriptorRefs>
+		        </configuration>
+		        <executions>
+		          <execution>
+		            <id>make-assembly</id>
+		            <!-- this is used for inheritance merges -->
+		            <phase>package</phase>
+		            <!-- bind to the packaging phase -->
+		            <goals>
+		              <goal>single</goal>
+		            </goals>
+		          </execution>
+		        </executions>
+		      </plugin>			
+		</plugins>
+	</build>
+```
+
+### ToolChains(待研究)
 
 ## 额外功能
 
@@ -718,4 +789,5 @@ profile的出现主要是为了解决跨平台兼容性的问题。比如要用t
 * [Introduction to Build Profiles](https://maven.apache.org/guides/introduction/introduction-to-profiles.html)
 * [Introduction to the Standard Directory Layout](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)
 * [Introduction to the Dependency Mechanism](https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html)
+* [skipping-tests](http://maven.apache.org/surefire/maven-surefire-plugin/examples/skipping-tests.html)
 * https://blog.csdn.net/liupeifeng3514/article/details/80236827
