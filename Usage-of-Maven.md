@@ -30,7 +30,6 @@
 
 <!-- /TOC -->
 
-
 > pom.xml文件（以下简称pom）可以说是maven项目的核心所在，项目的测试，打包，发布都离不开在pom中使用相关插件进行配置，下面的内容主要按照实现Maven中的某一个功能进行讲解。
 
 ## 安装 & 配置 Maven
@@ -127,7 +126,7 @@ Maven安装完成之后，下面就正式开始讲解Maven的具体功能。
 </project>
 ```
 
-上面看到`mockito`的依赖里面有`<scope>test</scope>`这样一行。表示`mockito`依赖只在测试阶段生效，在编译，打包阶段都不生效。
+上面看到`mockito`的依赖里面有`<scope>test</scope>`这样一行。表示`mockito`依赖只在测试阶段生效，在编译，打包阶段都不生效。下面会细说。
 
 ### 常用命令
 
@@ -141,7 +140,7 @@ $ mvn clean compile
 # 清理 + 编译 + 跑src/test/java下所有@Test标签的测试
 $ mvn clean test
 
-# 清理 + 编译 + 测试 + 将.class打包成可可发布的形式(原文是：distributable format, such as a JAR)
+# 清理 + 编译 + 测试 + 将.class打包成可发布的形式(原文是：distributable format, such as a JAR)
 $ mvn clean package
 
 # 跳过上面的测试阶段
@@ -217,7 +216,6 @@ tsfile项目中pom文件
 </project>
 ```
 
-
 当然，如果二者的相对路径发生变化，比如结构变成了这样：
 
 ```
@@ -280,7 +278,7 @@ iotdb
 
 #### 注意事项
 
-从父项目到子项目，所有的依赖会转化为一张有向无环图，需要明确不能出现`循环依赖`。
+从父项目到子项目，所有的依赖会转化为一张有向无环图，需要明确不能出现**循环依赖**。
 
 
 重复依赖的问题，假如有这样的依赖关系A -> B -> C -> D 2.0 和 A -> B -> D 1.0，那么D被依赖的两次，maven会选择从根节点道路最短的那个，这里的话就会用D 1.0。如果道路长度一样，就根据谁先定义用谁的规则。最好避免重复依赖的问题，可以用`exclusions`实现。
@@ -361,6 +359,7 @@ root
     <dependency>
         <groupId>org.apache.thrift</groupId>
         <artifactId>libthrift</artifactId>
+        <!--use default version-->
     </dependency>
 </dependencies>
 
@@ -412,11 +411,11 @@ root
 
 ### 插件
 
-最上面说到了maven的生命周期和它所包含的若干个阶段，在每一个阶段中都会执行一些默认的操作，比如在package阶段会把compile后的.class文件打包成jar文件。在这个时候后如果想要增加一些额外的操作，比如，把项目打的jar包默认在target下，要想让它放到自己指定的某个位置。
+最上面说到了maven的生命周期和它所包含的若干个阶段，在每一个阶段中都会执行一些默认的操作，比如在package阶段会把compile后的.class文件打包成jar文件。在这个时候后如果想要增加一些额外的操作，比如，项目打的jar包默认在target下，要想让它放到自己指定的某个位置。
 
 这个时候就需要用到maven提供的各种插件功能。
 
-在maven中的插件分为两类，一类是Build plugins，在defaults生命周期里面起作用，在<build/>配置。另外一类是Reporting plugins，在site生命周期里面起作用，在<reporting/>配置。下面没有特别说明，都是指Build plugins。
+在maven中的插件分为两类，一类是Build plugins，在defaults生命周期里面起作用，在`<build/>`配置。另外一类是Reporting plugins，在site生命周期里面起作用，在`<reporting/>`配置。下面没有特别说明，都是指Build plugins。
 
 对于一个plugin，它至少要有groupId, artifactId和version三个配置项。
 
@@ -465,7 +464,7 @@ dependency:unpack-dependencies like copy-dependencies but unpacks.
 
 如果没有配置`phase`，那么就会设为默认值，如默认值果为空，那么在整个生命周期里面都不会执行。手动触发`mvn dependency:copy-dependencies`。通用的的写法是`mvn xxx:goal`，xxx是在<artifactId>maven-xxx-plugin</artifactId>或者<artifactId>xxx-maven-plugin</artifactId>这里定义的。
 
-最后再提醒一点就是<execution>里面有一个<id>，这个是用户自定义的，没有特别的含义，但是需要保证在<executions>里面是唯一的，但不是整个pom里面全局唯一的。
+最后再提醒一点就是`<execution>`里面有一个`<id>`，这个是用户自定义的，没有特别的含义，但是需要保证在`<executions>`里面是唯一的，但不是整个pom里面全局唯一的。
 
 #### 插件组管理
 
@@ -488,7 +487,7 @@ profile的出现主要是为了解决跨平台兼容性的问题。比如要用t
 </profiles>
 ```
 
-上面的例子就是检测系统jdk环境在[1.3,1.6)之间，然后出发自定义的操作。
+上面的例子就是检测系统jdk环境在[1.3,1.6)之间，然后触发自定义的操作。
 
 下面举一个例子，根据不同操作系统来实现当前项目文件结构，在linux，osx上用的是ls命令，Windows上用的是dir命令。
 
