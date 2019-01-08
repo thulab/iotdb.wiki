@@ -1,4 +1,5 @@
-<!-- TOC -->
+
+><!-- TOC -->
 
 - [安装 & 配置 Maven](#安装--配置-maven)
     - [Linux/ OSX](#linux-osx)
@@ -24,22 +25,11 @@
     - [打大jar包](#打大jar包)
     - [ToolChains](#toolchains)
 - [额外功能](#额外功能)
-    - [anltr集成](#anltr集成)
+    - [anltr3集成](#anltr3集成)
     - [thrift集成](#thrift集成)
 - [参考](#参考)
 
 <!-- /TOC -->
-
----
-layout: post
-title: Maven项目pom.xml文件浅析
-description: （更新中...）.
-path: skills/_posts/2019-1-6-pom.md
-tags: [skills,maven]
----
-
-* any list
-{:toc}
 
 > pom.xml文件（以下简称pom）可以说是maven项目的核心所在，项目的测试，打包，发布都离不开在pom中使用相关插件进行配置，下面的内容主要按照实现Maven中的某一个功能进行讲解。
 
@@ -300,7 +290,7 @@ iotdb
     <groupId>group.a</groupId>
     <artifactId>artifact.c</artifactId>
     <version>1.0.0</version>
-    <!--让C不在依赖D-->
+    <!--让C不依赖D-->
     <exclusions>
         <exclusion>
             <groupId>group.s</groupId>
@@ -581,10 +571,145 @@ profile的出现主要是为了解决跨平台兼容性的问题。比如要用t
 
 ## 额外功能
 
-### anltr集成
+### anltr3集成
+
+在src/main/antlr3/xxx文件夹下放置词法和语法文件，xxx是词法文件里面定义的要生成的package路径，pom里面加入下面的配置，在`generate-sources`阶段会在`target/generate-sources/antlr3`目录下生成编译后的java文件
+
+```xml
+	<properties>
+		<antlr3.version>3.5.2</antlr3.version>
+	</properties>
+
+	<dependencies>
+		<!-- https://mvnrepository.com/artifact/org.antlr/antlr-runtime -->
+		<dependency>
+		    <groupId>org.antlr</groupId>
+		    <artifactId>antlr-runtime</artifactId>
+		    <version>${antlr3.version}</version>
+		</dependency>
+	</dependencies>
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.antlr</groupId>
+				<artifactId>antlr3-maven-plugin</artifactId>
+				<version>${antlr3.version}</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>antlr</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+```
+
+
 
 ### thrift集成
 
+仅以linux系统为例，更多可以参考root目录下的pom文件
+
+```xml
+	<profiles>
+		<profile>
+			<id>unix</id>
+			<activation>
+			    <!--操作系统为unix的时候触发-->
+				<os>
+					<family>unix</family>
+				</os>
+			</activation>
+			<properties>
+			    <!--下载文件地址-->
+				<thrift.download-url>https://github.com/ccascone/mvn-thrift-compiler/raw/1.0_${thrift.version}/exe/thrift-linux-x86_64.exe</thrift.download-url>
+				<!--下载文件后进行重命名-->
+				<thrift.executable>thrift-${thrift.version}-unix-x86_64</thrift.executable>
+				<!--不跳过下面的命令-->
+				<thrift.skip-making-executable>false</thrift.skip-making-executable>
+				<!--赋予可执行权限-->
+				<thrift.exec-cmd.executable>chmod</thrift.exec-cmd.executable>
+				<!--赋予可执行权限命令的参数-->
+				<thrift.exec-cmd.args>+x ${project.build.directory}/tools/${thrift.executable}</thrift.exec-cmd.args>
+			</properties>
+		</profile>
+		<profile>
+			<id>thrift-generation</id>
+			<activation>
+			    <!--下面目录存在的时候触发-->
+				<file>
+					<exists>src/main/thrift</exists>
+				</file>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+					    <!--去下载定义的thrift工具-->
+						<groupId>com.googlecode.maven-download-plugin</groupId>
+						<artifactId>download-maven-plugin</artifactId>
+						<version>1.4.0</version>
+						<executions>
+							<execution>
+								<id>get-thrift-executable</id>
+								<phase>generate-sources</phase>
+								<goals>
+									<goal>wget</goal>
+								</goals>
+								<configuration>
+									<url>${thrift.download-url}</url>
+									<outputDirectory>${project.build.directory}/tools</outputDirectory>
+									<outputFileName>${thrift.executable}</outputFileName>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+					<!--执行修改权限的命令-->
+					<plugin>
+						<groupId>org.codehaus.mojo</groupId>
+						<artifactId>exec-maven-plugin</artifactId>
+						<version>1.6.0</version>
+						<executions>
+							<execution>
+								<id>make-thrift-executable-executable</id>
+								<phase>generate-sources</phase>
+								<goals>
+									<goal>exec</goal>
+								</goals>
+								<configuration>
+									<skip>${thrift.skip-making-executable}</skip>
+									<executable>${thrift.exec-cmd.executable}</executable>
+									<commandlineArgs>${thrift.exec-cmd.args}</commandlineArgs>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+					<!--用刚才下载的thrift工具生成java代码-->
+					<plugin>
+						<groupId>org.apache.thrift.tools</groupId>
+						<artifactId>maven-thrift-plugin</artifactId>
+						<version>0.1.11</version>
+						<executions>
+							<execution>
+								<id>generate-thrift-sources</id>
+								<phase>generate-sources</phase>
+								<goals>
+									<goal>compile</goal>
+								</goals>
+								<configuration>
+									<generator>java</generator>
+									<thriftExecutable>${project.build.directory}/tools/${thrift.executable}</thriftExecutable>
+									<thriftSourceRoot>${basedir}/src/main/thrift</thriftSourceRoot>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+```
 
 ## 参考
 
