@@ -1,0 +1,499 @@
+<!-- TOC -->
+
+- [安装 & 配置 Maven](#安装--配置-maven)
+    - [Linux/ OSX](#linux-osx)
+    - [Windows](#windows)
+- [基本功能](#基本功能)
+    - [项目结构](#项目结构)
+    - [全局属性设置](#全局属性设置)
+    - [依赖引入](#依赖引入)
+    - [常用命令](#常用命令)
+    - [小结](#小结)
+- [Maven概念理解](#maven概念理解)
+    - [生命周期](#生命周期)
+    - [父/子模块](#父子模块)
+    - [依赖](#依赖)
+        - [注意事项](#注意事项)
+        - [依赖作用域](#依赖作用域)
+        - [依赖组管理](#依赖组管理)
+    - [插件](#插件)
+        - [插件组管理](#插件组管理)
+    - [profile](#profile)
+- [进阶常用功能](#进阶常用功能)
+    - [跳过/只跑某些测试](#跳过只跑某些测试)
+    - [打大jar包](#打大jar包)
+    - [ToolChains](#toolchains)
+- [额外功能](#额外功能)
+    - [anltr集成](#anltr集成)
+    - [thrift集成](#thrift集成)
+- [参考](#参考)
+
+<!-- /TOC -->
+
+> pom.xml文件（以下简称pom）可以说是maven项目的核心所在，项目的测试，打包，发布都离不开在pom中使用相关插件进行配置，下面的内容主要按照实现Maven中的某一个功能进行讲解。
+
+## 安装 & 配置 Maven
+
+在安装Maven之前，请先确保本机安装了JAVA，并且设置了JAVA_HOME。关于JAVA的安装，可以参考[这里](http://myxof.github.io/2018/12/jdk-installer.html#java-home%E8%AE%BE%E7%BD%AE)。
+
+先去[官网](http://maven.apache.org/download.cgi)下载对应的压缩包并解压。然后设置环境变量。
+
+### Linux/ OSX
+
+去`/etc/profile`设置M2_HOME，记得用sudo权限
+
+```
+export M2_HOME=/{Maven解压后的目录}
+export PATH=${M2_HOME}/bin:$PATH
+```
+
+> 如果用了sudo还是提示没有写入权限，可以将profile先拷贝一份出来，修改开拷贝的文件，然后再覆盖/etc下的
+
+修改完之后记得`source /etc/profile`，之后执行`mvn -v`就可以看到设置成功了。
+
+### Windows
+
+和JAVA_HOME的设置基本相同：
+
+1. 右键`我的电脑`选择`属性`，然后在左边栏点击`高级系统设置`。
+
+2. 点击下方`环境变量`。
+
+3. 现在下方的`系统变量`中新建，变量名为`M2_HOME`，然后浏览目录，选择刚才Maven解压后的目录
+
+4. 添加完成之后，在上方的用户变量里面找到`Path`，点击`编辑`。
+
+5. 把`%M2_HOME%\bin`加入
+
+6. **新启动**一个命令行输入`mvn -v`查看是否生效。
+
+
+Maven安装完成之后，下面就正式开始讲解Maven的具体功能。
+
+## 基本功能
+
+### 项目结构
+
+```
+├── src/main/java          # 工程源码
+├── src/main/resources     # 工程运行时所需的外部资源文件(数据集，图片)
+├── src/test/java          # 测试源码
+├── src/test/resources     # 测试代码所需的外部资源文件(数据集，图片)
+├── LICENSE                # 
+├── README.md              # 使用说明
+└── pom.xml                # 项目配置文件
+```
+
+### 全局属性设置
+
+在Maven里面经常对于一些配置信息（例如，版本号）需要在文件里面重复用到，后续如果需要修改，则需要在文件里面进行多出修改，十分的麻烦。为了解决这个问题，可以在Maven里面设置`属性`。
+
+```xml
+<properties>
+    <maven.compiler.source>1.8</maven.compiler.source>
+</properties>
+```
+
+后续再用到`1.8`的时候，可以通过`${maven.compiler.source}`对其进行引用。这样，只要在上面修改了，下面的所有内容都会进行修改。
+
+### 依赖引入
+
+在开发项目的时候经常会用到外部的依赖，比如需要记录日志的地方就经常用到[logback](https://mvnrepository.com/artifact/ch.qos.logback/logback-classic)，编写一些单元测试需要用到[mockito](https://mvnrepository.com/artifact/org.mockito/mockito-all)。
+
+在没有maven的帮助下，需要去各自的官网下载对应的jar包，然后再手动加入到`classpath`中，十分的麻烦。有了maven之后，只需要曲[maven仓库](https://mvnrepository.com/)，搜索对应的依赖，然后把对应的<dependency>标签加入到pom文件里面即可，十分的方便。
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<!-- Properties Management -->
+	<properties>
+		<logback.version>1.1.11</logback.version>
+        <mockito.all.version>1.10.19</mockito.all.version>
+	</properties>
+	<dependencies>
+		<dependency>
+			<groupId>ch.qos.logback</groupId>
+			<artifactId>logback-classic</artifactId>
+			<version>${logback.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.mockito</groupId>
+			<artifactId>mockito-all</artifactId>
+			<version>${mockito.all.version}</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+</project>
+```
+
+上面看到`mockito`的依赖里面有`<scope>test</scope>`这样一行。表示`mockito`依赖只在测试阶段生效，在编译，打包阶段都不生效。
+
+### 常用命令
+
+```
+# 清理上次构建时自动生成的文件
+$ mvn clean
+
+# 清理 + 编译项目代码，生成可以在JVM运行的.class文件
+$ mvn clean compile
+
+# 清理 + 编译 + 跑src/test/java下所有@Test标签的测试
+$ mvn clean test
+
+# 清理 + 编译 + 测试 + 将.class打包成可可发布的形式(原文是：distributable format, such as a JAR)
+$ mvn clean package
+
+# 跳过上面的测试阶段
+$ mvn clean package -Dmaven.test.skip=true
+
+# 清理 + 编译 + 打包 + 将本项目安装到本地仓库，这样其他Maven项目就可以在pom里面用<dependency/>进行依赖
+$ mvn clean install
+```
+
+### 小结
+
+看到这里，maven的基本用法已经学会了，就可以试着创建一个最简单的项目，在自己的IDE里面开发一个演示demo应该不是大问题了。下面会讲解maven提供的许多更高级的功能。
+
+## Maven概念理解
+
+### 生命周期
+
+maven在执行的时候有一个`生命周期`的概念。maven里面的一共有三种生命周期，`default`，`clean`和`site`。下面如果没有特别说明，都是指`default`生命周期。
+
+在一个构建的生命周期里面会分为为**若干个执行顺序固定的阶段**。下面列出部分（完整的可以看[这里](https://maven.apache.org/ref/3.6.0/maven-core/lifecycles.html)），英文比较好懂，就不翻译了。
+
+* validate - validate the project is correct and all necessary information is available
+* compile - compile the source code of the project
+* test - test the compiled source code using a suitable unit testing framework. These tests should not require the code be packaged or deployed
+* package - take the compiled code and package it in its distributable format, such as a JAR.
+* verify - run any checks on results of integration tests to ensure quality criteria are met
+* install - install the package into the local repository, for use as a dependency in other projects locally
+* deploy - done in the build environment, copies the final package to the remote repository for sharing with other developers and projects.
+
+例如，执行`mvn clean package`的时候，就涉及两个生命周期，显示`clean`的生命周期，然后是`default`生命周期。`default`生命周期里面依次执行了`compile`,`test`和`package`（根据pom的配置不同，可能不止这三个，但这三个是肯定会按照这个顺序执行的）
+
+### 父/子模块
+
+以iotdb项目为例，可以看到我们的项目结构是
+
+```
+iotdb
+ |-- tsfile
+ |   `-- pom.xml
+ `-- pom.xml
+```
+
+根目录中pom文件
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<groupId>cn.edu.tsinghua</groupId>
+	<artifactId>root</artifactId>
+	<version>0.8.0-SNAPSHOT</version>
+	<packaging>pom</packaging>
+
+	<name>IoTDB Root</name>
+</project>
+```
+
+tsfile项目中pom文件
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <!--指定父项目-->
+    <parent>
+        <groupId>cn.edu.tsinghua</groupId>
+        <artifactId>root</artifactId>
+        <version>0.8.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <!--继承了父项目中的配置，groupId，version都不需要再指定了-->
+    <artifactId>tsfile</artifactId>
+</project>
+```
+
+
+当然，如果二者的相对路径发生变化，比如结构变成了这样：
+
+```
+iotdb
+ |-- tsfile
+ |   `-- pom.xml
+ |-- root
+ |   `-- pom.xml
+```
+tsfile项目中pom文件需要修改`relativePath`
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <!--指定父项目-->
+    <parent>
+        <groupId>cn.edu.tsinghua</groupId>
+        <artifactId>root</artifactId>
+        <version>0.8.0-SNAPSHOT</version>
+        <relativePath>../root/pom.xml</relativePath>
+    </parent>
+    <!--继承了父项目中的配置，groupId，version都不需要再指定了-->
+    <artifactId>tsfile</artifactId>
+</project>
+```
+
+上述配置是让tsfile项目继承了root项目中的配置，但对于root项目而言，tsfile不是可见的。如果想让root知道自己有了这样一个子模块，需要在`modules`标签中定义子模块。这样就可以在根目录下操作各个子模块了。
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<groupId>cn.edu.tsinghua</groupId>
+	<artifactId>root</artifactId>
+	<version>0.8.0-SNAPSHOT</version>
+	<packaging>pom</packaging>
+
+	<name>IoTDB Root</name>
+	<modules>
+		<module>tsfile</module>
+	</modules>
+</project>
+```
+
+如果项目的结构是这样的，那么需要改写成`<module>../tsfile</module>`
+
+```
+iotdb
+ |-- tsfile
+ |   `-- pom.xml
+ |-- root
+ |   `-- pom.xml
+```
+
+最后再提一句，maven里面内置了许多变量可以使用，最常用的就是`${project.basedir}`，可以表示当前项目所在的路径。
+
+### 依赖
+
+#### 注意事项
+
+从父项目到子项目，所有的依赖会转化为一张有向无环图，需要明确不能出现`循环依赖`。
+
+
+重复依赖的问题，假如有这样的依赖关系A -> B -> C -> D 2.0 和 A -> B -> D 1.0，那么D被依赖的两次，maven会选择从根节点道路最短的那个，这里的话就会用D 1.0。如果道路长度一样，就根据谁先定义用谁的规则。最好避免重复依赖的问题，可以用`exclusions`实现。
+
+```xml
+<dependency>
+    <groupId>group.a</groupId>
+    <artifactId>artifact.c</artifactId>
+    <version>1.0.0</version>
+    <!--让C不在依赖D-->
+    <exclusions>
+        <exclusion>
+            <groupId>group.s</groupId>
+            <artifactId>artifact.d</artifactId>
+        </exclusion>
+    </exclusions>
+</dependency>
+```
+
+#### 依赖作用域
+
+从上面的生命周期了解到，在构建的过程中涉及多个阶段，依赖作用域<scopde>可以指定在哪些阶段依赖会生效，哪些不生效。
+
+```
+compile  -   默认作用域，编译，测试和运行阶段都生效，且具有传递性
+provided -   This is much like compile, but indicates you expect the JDK or a container to provide the dependency at runtime. 
+         -   For example, when building a web application for the Java Enterprise Edition, you would set the dependency on the Servlet API and related Java EE APIs to scope provided because the web container provides those classes. 
+         -   This scope is only available on the compilation and test classpath, and is not transitive.
+runtime  -   测试和运行阶段都生效，编译不生效
+test     -   只在测试运行阶段生效
+system   -   This scope is similar to provided except that you have to provide the JAR which contains it explicitly. 
+         -   The artifact is always available and is not looked up in a repository.
+import   -   This scope is only supported on a dependency of type pom in the <dependencyManagement> section. 
+         -   It indicates the dependency to be replaced with the effective list of dependencies in the specified POM's <dependencyManagement> section. 
+         -   Since they are replaced, dependencies with a scope of import do not actually participate in limiting the transitivity of a dependency.
+```
+
+#### 依赖组管理
+
+假设项目结构是这样的，其中A和B都需要依赖项目D，但对于D要求的版本却各自不同。那么通常的做法是，在A项目里面的加入包含D的<dependency>，指定对应的版本。在B项目里也加入对应的依赖，但是版本不同。
+
+```
+root
+ |-- A
+ |   `-- pom.xml
+ |-- B
+ |   `-- pom.xml
+ |-- C
+ |   `-- pom.xml
+```
+
+基本上在A和B的代码基本相同，只是版本不同，为了避免写重复代码，可以在root下使用<dependencyManagement>进行统一定义和管理。
+
+```xml
+<!--pom.xml in root-->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.apache.thrift</groupId>
+            <artifactId>libthrift</artifactId>
+            <version>0.9.3</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.httpcomponents</groupId>
+                    <artifactId>httpclient</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.httpcomponents</groupId>
+                    <artifactId>httpcore</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
+<!--pom.xml in project A-->
+<dependencies>
+    <dependency>
+        <groupId>org.apache.thrift</groupId>
+        <artifactId>libthrift</artifactId>
+    </dependency>
+</dependencies>
+
+<!--pom.xml in project B-->
+<dependencies>
+    <dependency>
+        <groupId>org.apache.thrift</groupId>
+        <artifactId>libthrift</artifactId>
+        <version>0.12.0</version>
+    </dependency>
+</dependencies>
+```
+
+从上面可以发现，A和B项目的依赖定义变得更加简洁了，要<exclusions>的内容也只需要写一次。另外，假如还有一个和A，B项目平级的C项目，虽然root里面定义了要依赖<libthrift>，但是C项目如果不像A项目里面显示地声明，就不会依赖。
+
+最后还需要注意，子项目从父项目`</dependencyManagement>`找到自己要的<dependency>的时候，需要靠{groupId, artifactId, type, classifier}四元组，一般只会靠{groupId, artifactId}二元组，这个时候从`<dependency>`继承过来的参数值就会设置为默认值。`type`就有可能设为`jar`
+
+```xml
+<!--root in pom.xml-->
+<project>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>group-c</groupId>
+        <artifactId>artifact-b</artifactId>
+        <version>1.0</version>
+        <type>war</type>
+        <scope>runtime</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>
+
+<!--Project A in pom.xml-->
+
+<project>
+  <dependencies>
+    <dependency>
+      <groupId>group-c</groupId>
+      <artifactId>artifact-b</artifactId>
+      <!--虽然父项目里面<dependencyManagement>已经声明了是war，但是这里还需要显示地再声明一次，不然就是<type>里面对应的就是默认值jar-->
+      <type>war</type>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+> 官网原话是：NOTE: In two of these dependency references, we had to specify the <type/> element. This is because the minimal set of information for matching a dependency reference against a dependencyManagement section is actually {groupId, artifactId, type, classifier}. In many cases, these dependencies will refer to jar artifacts with no classifier. This allows us to shorthand the identity set to {groupId, artifactId}, since the default for the type field is jar, and the default classifier is null.
+
+### 插件
+
+最上面说到了maven的生命周期和它所包含的若干个阶段，在每一个阶段中都会执行一些默认的操作，比如在package阶段会把compile后的.class文件打包成jar文件。在这个时候后如果想要增加一些额外的操作，比如，把项目打的jar包默认在target下，要想让它放到自己指定的某个位置。
+
+这个时候就需要用到maven提供的各种插件功能。
+
+在maven中的插件分为两类，一类是Build plugins，在构建时起作用，在<build/>配置。另外一类是Reporting plugins，在site generation是起作用，在<reporting/>配置。下面没有特别说明，都是指Build plugins。
+
+对于一个plugin，它至少要有groupId, artifactId和version三个配置项。
+
+```xml
+<project>
+  [...]
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.1.1</version>
+        <executions>
+          <execution>
+            <id>copy-jar-dependency</id>
+            <phase>package</phase>
+            <goals>
+              <goal>copy-dependencies</goal>
+            </goals>
+            <configuration>
+              <!-- configure the plugin here -->
+              <outputDirectory>${project.basedir}/lib</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+  [...]
+</project>
+```
+
+然后就要说两个重要的概念`goal`和`phase`。
+
+在一个maven插件里面，他有许多子功能，例如在maven-dependency-plugin里面有下面的这些功能，当你引入一个插件的时候，你需要指定自己要用到哪些子功能，也就是`goal`。然后在<configuration>配置具体的信息。
+
+```
+dependency:analyze analyzes the dependencies of this project and determines which are: used and declared; used and undeclared; unused and declared.
+dependency:copy-dependencies takes the list of project direct dependencies and optionally transitive dependencies and copies them to a specified location, stripping the version if desired. This goal can also be run from the command line.
+...
+dependency:unpack like copy but unpacks.
+dependency:unpack-dependencies like copy-dependencies but unpacks.
+```
+
+然后是`phase`，这个表明<execution>里面的内容在阶段会生效，<phase>package</phase>表明在package阶段生效，也就是说`mvn package`的时候这个插件会执行。
+
+如果没有配置`phase`，那么就会设为默认值，如默认值果为空，那么在整个生命周期里面都不会执行。手动触发`mvn dependency:copy-dependencies`。通用的的写法是`mvn xxx:goal`，xxx是在<artifactId>maven-xxx-plugin</artifactId>或者<artifactId>xxx-maven-plugin</artifactId>这里定义的。
+
+最后再提醒一点就是<execution>里面有一个<id>，这个是用户自定义的，没有特别的含义，但是需要保证在<executions>里面是唯一的，但不是整个pom里面全局唯一的。
+
+#### 插件组管理
+
+用法和作用和依赖组管理基本相同，这里不再赘述。
+
+需要注意的是，`dependencies` 和`dependencyManagemen`均是`project`下的直接子元素，但是`plugins`和`pluginManagement`却是`project`下`build`的直接子元素。
+
+### profile
+
+## 进阶常用功能
+
+### 跳过/只跑某些测试
+
+### 打大jar包
+
+### ToolChains
+
+## 额外功能
+
+### anltr集成
+
+### thrift集成
+
+
+## 参考
+
+* [Introduction to the Build Lifecycle](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html)
+* [Introduction to the POM](https://maven.apache.org/guides/introduction/introduction-to-the-pom.html) 
+* [Introduction to Build Profiles](https://maven.apache.org/guides/introduction/introduction-to-profiles.html)
+* [Introduction to the Standard Directory Layout](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)
+* [Introduction to the Dependency Mechanism](https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html)
+* https://blog.csdn.net/liupeifeng3514/article/details/80236827
