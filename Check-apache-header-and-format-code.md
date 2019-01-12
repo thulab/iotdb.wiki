@@ -13,7 +13,7 @@ $ mvn clean license:check
 ```
 
 You should:
-1) format code
+1) format codes
 2) add apache header
 3) check apache header
 
