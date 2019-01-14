@@ -2,11 +2,11 @@
 # remove apache header
 $ mvn clean license:remove
 
-# add apache header
-$ mvn clean license:format
-
 # format codes
 $ mvn clean formatter:format
+
+# add apache header
+$ mvn clean license:format
 
 # check whether all files contains apache header
 $ mvn clean license:check
