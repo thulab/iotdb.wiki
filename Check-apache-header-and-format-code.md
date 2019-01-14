@@ -1,6 +1,6 @@
 ```shell
 # format codes
-$ $ mvn clean formatter:format
+$ mvn clean formatter:format
 
 # add apache header
 $ mvn clean license:format
