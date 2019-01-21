@@ -1,16 +1,22 @@
 ## 目录
+
+- [目录](#目录)
 - [基本概念](#基本概念)
-- [Joda基本用法](#joda基本用法)   
-    - [Maven仓库](#maven仓库)  
+- [Joda基本用法](#joda基本用法)
+    - [Maven仓库](#maven仓库)
     - [类和主要API说明](#类和主要api说明)
         - [Instant](#instant)
-        - [DateTimeZone](#datetimezone)   
+        - [DateTimeZone](#datetimezone)
         - [DateTime](#datetime)
 - [Joda in JDK1.8](#joda-in-jdk18)
     - [DateTimeZone一份为二](#datetimezone一份为二)
     - [DateTime一分为三](#datetime一分为三)
     - [多种日期格式的识别](#多种日期格式的识别)
+    - [小坑](#小坑)
+        - [UTC时区](#utc时区)
 - [参考](#参考)
+
+<!-- /TOC -->
 
 ## 基本概念
 
@@ -249,6 +255,45 @@ public class DatetimeUtils {
 }
 ```
 
+
+### 小坑
+
+#### UTC时区
+
+做项目的时候发现了一个容易忽略的问题，如果自己试一下下面的代码会发现，所有表示为"+00:00"的ZoneOffset的toString()方法返回的都是"Z"，而不是预想中的"+00:00"。
+
+因此如果通过解析ZoneOffset的数字，计算和0时区差多少小时的时候，要特别注意它自己是不是零时区。
+
+```java
+  // convert ZoneId to ZoneOffset
+  public static ZoneOffset toZoneOffset(ZoneId zoneId) {
+    return zoneId.getRules().getOffset(Instant.now());
+  }
+  
+  public static void main(String[] args){
+    for(String zoneId : ZoneId.getAvailableZoneIds()){
+      System.out.println(zoneId + ": " + DatetimeUtils.toZoneOffset(ZoneId.of(zoneId)));
+    }
+  }
+  
+--------------------
+
+...
+Africa/Casablanca: Z
+Europe/Belfast: Z
+America/Fortaleza: -03:00
+Etc/GMT0: Z
+Africa/Dakar: Z
+Jamaica: -05:00
+Africa/Bissau: Z
+Asia/Tehran: +03:30
+WET: Z
+Europe/Astrakhan: +04:00
+UCT: Z
+EET: +02:00
+Etc/UTC: Z
+...
+```
 
 ## 参考
 
